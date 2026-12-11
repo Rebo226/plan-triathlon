@@ -406,10 +406,10 @@ function fmt(sec){sec=Math.round(sec);return Math.floor(sec/60)+':'+String(sec%6
 function hm(min){min=Math.round(min);const h=Math.floor(min/60),m=min%60;return h?(h+' h'+(m?' '+m+' min':'')):m+' min'}
 let CUR=null;
 function valsAt(dt){const v={ftp:+S.ftp||200,lthr:+S.lthr||160,t400:S.t400,t200:S.t200,weight:+S.weight||0,
-    run:S.runRefTime&&pt2(S.runRefTime)?{d:+S.runRefDist||10,t:pt2(S.runRefTime)}:null};
+    run:S.runRefTime&&pt2(S.runRefTime)?{d:+S.runRefDist||10,t:pt2(S.runRefTime)}:null,runDate:mondayOf(S.start||iso(today))};
   (S.tests||[]).filter(t=>t.date&&new Date(t.date+'T12:00')<=dt).sort((a,b)=>a.date<b.date?-1:1).forEach(t=>{
     if(+t.ftp)v.ftp=+t.ftp;if(+t.lthr)v.lthr=+t.lthr;if(pt(t.t400)>pt(t.t200)&&pt(t.t200)>0){v.t400=t.t400;v.t200=t.t200}
-    if(+t.weight)v.weight=+t.weight;if(t.runTime&&pt2(t.runTime))v.run={d:+t.runDist||10,t:pt2(t.runTime)}});
+    if(+t.weight)v.weight=+t.weight;if(t.runTime&&pt2(t.runTime)){v.run={d:+t.runDist||10,t:pt2(t.runTime)};v.runDate=new Date(t.date+'T12:00')}});
   return v}
 function cv(){return CUR||valsAt(new Date())}
 function cssOf(v){const a=pt(v.t400),b=pt(v.t200);if(!(a>b&&b>0))return 120;return (a-b)/2}
@@ -674,8 +674,17 @@ const MODEN={run:{ext:'Garmin Coach / własny',app:'Plan aplikacji'},bike:{ext:'
 function modeAt(k,dt){const o=S.modes[k];if(!o||o.m==='app')return 'app';if(!o.until)return o.m;return iso(dt)<=o.until?o.m:'app'}
 function extItem(disc,long){const t={run:[long?'Długi bieg':'Bieg',S.modes.run.m==='ext'?'wg Garmin Coach / własnego planu':''],bike:[long?'Długa jazda – własny trening':'Rower – własny trening','wg własnego planu / aplikacji trenażera'],swim:['Pływanie – własny trening','wg własnego planu']}[disc];
   return {disc,code:'EXT',ext:true,name:t[0],sub:t[1],dur:0,steps:[],goal:'Trening prowadzisz sam – plan tylko rezerwuje na niego miejsce w tygodniu, żeby ułożyć resztę wokół. Możesz go odhaczyć jako zrobiony.'}}
-function thrPace(){const v=cv().run;if(!v)return 330;const d=v.d*Math.pow(3600/v.t,1/1.06);return 3600/d}
-function racePaceRun(){const T=thrPace(),nx=races().find(r=>r.prio==='A'&&r.d>=sod(new Date()));
+function tFrom(r){const d=r.d*Math.pow(3600/r.t,1/1.06);return 3600/d}
+function goalT(r){const g=pt2(r.goal),km=RUNKM[r.type];if(!g||!km)return null;return 3600/(km*Math.pow(3600/g,1/1.06))}
+function nextRunRace(dt){return races().find(r=>RUNKM[r.type]&&r.prio!=='C'&&r.d>=dt&&(r.d-dt)<=16*7*864e5)}
+/* tempo progowe: od aktualnego wyniku, stopniowo w stronę tempa wynikającego z celu (max ok. 0,6% na tydzień) */
+function thrPlan(v,dt,rr){if(!v.run)return {T:330,T0:330,Tg:null};const T0=tFrom(v.run);
+  if(!rr||!dt)return {T:T0,T0,Tg:null};const g=goalT(rr);if(!g||g>=T0)return {T:T0,T0,Tg:g};
+  const ref=v.runDate||dt,wk=Math.max(1,(rr.d-ref)/(7*864e5)),Tg=Math.max(g,T0*(1-.006*wk)),f=clamp((dt-ref)/(rr.d-ref),0,1);
+  return {T:T0+(Tg-T0)*f,T0,Tg,g,cap:Tg>g}}
+function thrPace(){const v=cv();return thrPlan(v,v.date,v.rr).T}
+function racePaceRun(){const v0=cv();if(v0.rr&&pt2(v0.rr.goal))return pt2(v0.rr.goal)/RUNKM[v0.rr.type];
+  const T=thrPace(),nx=races().find(r=>r.prio==='A'&&r.d>=sod(new Date()));
   if(nx&&RUNKM[nx.type]&&cv().run){const v=cv().run;return riegel(v.t,v.d,RUNKM[nx.type])/RUNKM[nx.type]}
   return T*DIST[MD].runRace}
 function rz(key){const T=thrPace(),Z={rec:[1.32,1.45,[null,85],'2'],easy:[1.2,1.32,[85,89],'3–4'],tempo:[1.06,1.1,[90,94],'5–6'],thr:[.98,1.02,[95,100],'7'],vo2:[.92,.95,[100,null],'8–9']};
@@ -686,6 +695,7 @@ function rz(key){const T=thrPace(),Z={rec:[1.32,1.45,[null,85],'2'],easy:[1.2,1.
 function runW(type,dur,ph,rec){
   const st=[],add=(...a)=>st.push(ST(...a)),m=x=>x+' min';let name,goal,note='',tot=dur;
   if(!cv().run)note='Wpisz wynik biegowy w zakładce Dane – tempa liczę na razie z założenia 5:30/km na progu.';
+  else{const tp=thrPlan(cv(),cv().date,cv().rr);if(tp.Tg&&tp.T0-tp.T>=1&&!['EASY','LONG','SHAKE'].includes(type))note=`Tempa przyspieszają stopniowo w stronę celu: próg z Twojego wyniku ${fmt(tp.T0)}/km → w tym tygodniu ${fmt(tp.T)}/km → przed startem ${fmt(tp.Tg)}/km. Jeśli odcinki wychodzą za ciężko – zostań przy tempie z poprzedniego tygodnia.`}
   const wu15=()=>{add(m(10),'Trucht, swobodnie',rz('easy'),'wu');add('4 ×','Przebieżki','','rep',[ST('20 s','Przebieżka – szybko i luźno',rz('stride')),ST('40 s','Trucht / marsz',rz('rec'),'rest')]);add(m(1),'Trucht',rz('easy'),'wu');return 15};
   const cd=n=>add(m(n),'Schłodzenie – trucht',rz('rec'),'cd');
   switch(type){
@@ -695,7 +705,7 @@ function runW(type,dur,ph,rec){
       add(m(5),'Rozbieganie',rz('rec'),'wu');add(m(dur-11),'Spokojnie, równo',rz('easy'));
       add('6 ×','Przebieżki','','rep',[ST('20 s','Przebieżka – szybko i luźno, wysoka kadencja',rz('stride')),ST('40 s','Trucht / marsz',rz('rec'),'rest')]);tot=dur;break;
     case 'LONG':
-      if(ph==='base'||rec){name='Długi bieg';goal='Wytrzymałość biegowa.';add(m(10),'Rozbieganie',rz('rec'),'wu');add(m(dur-10),'Spokojnie, równo. Przy biegu >75 min pij co 20–30 min',rz('easy'))}
+      if(ph==='base'||rec||(cv().rr&&['r5','r10'].includes(cv().rr.type))){name='Długi bieg';goal='Wytrzymałość biegowa – przy celu na 5/10 km długi bieg zostaje spokojny, szybkość robią odcinki w tygodniu.';add(m(10),'Rozbieganie',rz('rec'),'wu');add(m(dur-10),'Spokojnie, równo. Przy biegu >75 min pij co 20–30 min',rz('easy'))}
       else{name='Długi bieg z tempem startowym';goal='Wytrzymałość + tempo startowe na zmęczeniu.';const f=ph==='peak'?Math.min(30,r5(dur*.3)):Math.min(20,r5(dur*.2));
         add(m(10),'Rozbieganie',rz('rec'),'wu');add(m(dur-10-f-5),'Spokojnie, równo',rz('easy'));add(m(f),'Końcówka w tempie startowym',rz('race'));cd(5)}break;
     case 'TEMPO':{name='Tempo';goal='Wytrzymałość tempowa.';const b=dur>=55?15:10,r=2,w=wu15();
@@ -708,12 +718,21 @@ function runW(type,dur,ph,rec){
       note='Tętno nie zdąży wzrosnąć w 3 min – prowadź tempem albo RPE.';break}
     case 'RACE':{name='Tempo startowe';goal='Oswojenie tempa startowego.';const b=DIST[MD].raceBlk>=20?15:10,r=dur>=55?3:2,w=wu15();
       add(`${r} ×`,'Odcinki startowe','','rep',[ST(m(b),'Tempo startowe',rz('race')),ST('3 min','Trucht',rz('rec'),'rest')]);cd(10);tot=w+r*b+(r-1)*3+10;break}
+    case 'GOAL':{const rr=cv().rr,g=rr&&pt2(rr.goal),km=rr?RUNKM[rr.type]:5,gp=g?g/km:racePaceRun();
+      const cfg={r5:[4,2,4,6],r10:[8,2,3,5],r21:[12,3,3,4],r42:[20,4,2,3]}[rr?rr.type:'r5'];
+      const r=clamp(Math.floor((dur-25+cfg[1])/(cfg[0]+cfg[1])),dur<45?2:cfg[2],cfg[3]),w=wu15(),dm_=cfg[0]*60/gp*1000;
+      const dl=dm_>=1000?(Math.round(dm_/100)/10).toFixed(1).replace('.',',')+' km':Math.round(dm_/50)*50+' m';
+      name='Tempo docelowe';goal=`Oswojenie tempa, w którym chcesz pobiec ${rr?(rr.name||RT[rr.type].n):'start'}: ${fmt(gp)}/km${g?' (cel '+fmtT(g)+')':''}. Odcinki są krótsze niż start, więc to tempo ma być wymagające, ale do utrzymania równo.`;
+      add(`${r} ×`,'Odcinki w tempie docelowym','','rep',[ST(m(cfg[0]),`Tempo docelowe (≈ ${dl})`,`${fmt(gp*.99)}–${fmt(gp*1.01)}/km · RPE ${rr&&['r5','r10'].includes(rr.type)?'8':'6–7'}`),ST(m(cfg[1]),'Trucht',rz('rec'),'rest')]);
+      cd(10);tot=w+r*cfg[0]+(r-1)*cfg[1]+10;break}
     case 'SHAKE':name='Rozruch biegowy';goal='Lekko – tylko „obudzić” nogi.';add(m(15),'Bardzo spokojnie',rz('rec'));
       add('3 ×','Przebieżki','','rep',[ST('20 s','Przebieżka – luźno, szybko',rz('stride')),ST('60 s','Marsz / trucht','','rest')]);tot=20;break;
   }
   return {disc:'run',code:type,name,dur:tot,steps:st,goal,note};
 }
-function runTypes(ph,rec,last){if(rec)return['LONG','STRIDES','EASY','EASY','EASY'];
+function runTypes(ph,rec,last,tg,wi){if(rec)return['LONG','STRIDES','EASY','EASY','EASY'];
+  if(tg==='short')return{base:['LONG','THR','EASY','STRIDES','EASY'],build:['LONG',wi%2?'GOAL':'VO2','EASY','THR','STRIDES'],peak:['LONG','GOAL','EASY','VO2','STRIDES'],taper:last?['EASY','GOAL','STRIDES','EASY','EASY']:['LONG','GOAL','STRIDES','EASY','EASY']}[ph];
+  if(tg==='long')return{base:['LONG','STRIDES','EASY','TEMPO','EASY'],build:['LONG','THR','EASY','GOAL','STRIDES'],peak:['LONG','GOAL','EASY','THR','STRIDES'],taper:last?['EASY','GOAL','STRIDES','EASY','EASY']:['LONG','GOAL','STRIDES','EASY','EASY']}[ph];
   return{base:['LONG','STRIDES','EASY','TEMPO','EASY'],build:['LONG','THR','EASY','VO2','STRIDES'],peak:['LONG','RACE','EASY','VO2','STRIDES'],taper:last?['EASY','RACE','STRIDES','EASY','EASY']:['LONG','RACE','STRIDES','EASY','EASY']}[ph]}
 function easyVer(x){if(x.ext)return {...x};if(x.disc==='run')return x.ext?{...x}:runW('EASY',Math.min(x.dur,40),'base',true);
   if(x.disc==='bike')return bike('END',Math.min(x.dur,60),'base',{rec:true});
@@ -732,7 +751,7 @@ function buildPlan(){
   rs.forEach(r=>{const w=wk[r.wi];(w.races=w.races||[]).push(r);if(r.prio==='B'&&w.ph!=='taper')w.p*=.8});
   let lastT=-2;
   wk.forEach(w=>{
-    w.date=addDays(sm,w.i*7);w.days=[...Array(7)].map(()=>[]);CUR=valsAt(w.date);
+    w.date=addDays(sm,w.i*7);w.days=[...Array(7)].map(()=>[]);CUR=valsAt(w.date);CUR.date=w.date;CUR.rr=nextRunRace(w.date);w.rr=CUR.rr;w.T=thrPace();
     const tw=S.tests_in_plan!==false&&w.rec&&!w.post&&w.ph!=='taper'&&w.i-lastT>=5;if(tw){lastT=w.i;w.test=true}
     const bTest=sch.bike.length>1?1:0;
     const bt=bikeTypes(w.ph,w.rec,w.i,w.tlast),st=swimTypes(w.ph,w.rec);
@@ -740,11 +759,12 @@ function buildPlan(){
     const midD=clamp(r5(D.midPeak*L.bk*(.75+.25*w.p)*(w.rec||w.ph==='taper'?.8:1)),40,+S.maxWd||75);
     const swD=Math.max(1000,Math.round(D.swimPeak*L.sw*(.55+.45*w.p)/50)*50);
     w.midD=midD;
-    const at=d=>addDays(w.date,d),rt=runTypes(w.ph,w.rec,w.tlast);
+    const at=d=>addDays(w.date,d),rt=runTypes(w.ph,w.rec,w.tlast,w.rr?(['r5','r10'].includes(w.rr.type)?'short':'long'):null,w.i);
     const RL=Math.max(D.runLong,...A.filter(r=>RUNKM[r.type]).map(r=>({r5:60,r10:75,r21:120,r42:160})[r.type]));
-    const longR=clamp(r5(RL*L.bk*w.p),35,180),midR=clamp(r5(D.runMid*L.bk*(.75+.25*w.p)*(w.rec||w.ph==='taper'?.8:1)),30,70);
+    const RLw=w.rr&&['r5','r10'].includes(w.rr.type)?Math.min(RL,{r5:75,r10:90}[w.rr.type]):RL;
+    const longR=clamp(r5(RLw*L.bk*w.p),35,180),midR=clamp(r5(D.runMid*L.bk*(.75+.25*w.p)*(w.rec||w.ph==='taper'?.8:1)),30,70);
     sch.run.forEach((d,k)=>{if(modeAt('run',at(d))!=='app'){w.days[d].push(extItem('run',d===S.longRun));return}
-      let t=rt[k]||'EASY';if(((sch.runBad||[]).includes(d)||k===3&&sch.run.length<5)&&['TEMPO','THR','VO2','RACE'].includes(t))t='STRIDES';w.days[d].push(runW(t,k===0&&t==='LONG'?longR:midR,w.ph,w.rec))});
+      let t=rt[k]||'EASY';if(((sch.runBad||[]).includes(d)||k===3&&sch.run.length<5)&&['TEMPO','THR','VO2','RACE','GOAL'].includes(t))t='STRIDES';w.days[d].push(runW(t,k===0&&t==='LONG'?longR:midR,w.ph,w.rec))});
     sch.bike.forEach((d,k)=>{if(modeAt('bike',at(d))!=='app'){w.days[d].push(extItem('bike',k===0));return}
       const t=tw&&k===bTest?'FTPTEST':(bt[k]||'END');w.days[d].push(bike(t,k===0&&t!=='OPEN'?longD:midD,w.ph,w))});
     sch.swim.forEach((d,k)=>{const sm2=modeAt('swim',at(d));if(sm2==='ext'){w.days[d].push(extItem('swim'));return}
@@ -779,7 +799,7 @@ function buildPlan(){
   });
   // --- ręczne zmiany (zapisane po dacie, przetrwają przeliczenie planu)
   const ovr=S.ovr||{},moved=[];
-  for(let i=0;i<N;i++){const w=wk[Math.floor(i/7)],d=i%7,date=iso(addDays(w.date,d)),c={};CUR=valsAt(w.date);
+  for(let i=0;i<N;i++){const w=wk[Math.floor(i/7)],d=i%7,date=iso(addDays(w.date,d)),c={};CUR=valsAt(w.date);CUR.date=w.date;CUR.rr=w.rr;
     w.days[d]=w.days[d].flatMap(x=>{if(x.disc==='race'||x.disc==='pre'||!x.code)return[x];
       c[x.disc]=(c[x.disc]||0)+1;const key=`${date}|${x.disc}|${c[x.disc]}`;x.key=key;const o=ovr[key];if(!o)return[x];
       if(o.a==='skip'){x.skipped=true;x.ovr='skip';return[x]}
@@ -1061,6 +1081,12 @@ function renderProg(){
         <tr><td>Strefy zmian T1 + T2</td><td>${fmtT(pr.tr)}</td><td></td></tr>
         <tr><td>Rower ${RD[r.type][1]} km</td><td>${fmtT(pr.bike)}</td><td class="note">${pr.P} W · ok. ${pr.kmh.toFixed(1)} km/h</td></tr>
         <tr><td>Bieg ${RD[r.type][2]} km</td><td>${fmtT(pr.run)}</td><td class="note">${pr.run!=null?fmt(pr.run/RD[r.type][2])+'/km':'brak wyniku biegowego'}</td></tr></table>`:''}
+      ${RUNKM[r.type]&&g?(()=>{const tp=thrPlan(v,new Date(),r),need=goalT(r),T0=tp.T0,wks=Math.max(1,(r.d-now)/(7*864e5)),pct=(T0-need)/T0*100,per=pct/wks;
+        return `<table class="z" style="margin-top:8px"><tr><td>Tempo docelowe</td><td><b>${fmt(g/RUNKM[r.type])}/km</b></td></tr>
+        <tr><td>Twój próg teraz</td><td>${v.run?fmt(T0)+'/km':'brak wyniku biegowego'}</td></tr>
+        <tr><td>Próg potrzebny do celu</td><td>${fmt(need)}/km</td></tr>
+        ${v.run&&pct>0?`<tr><td>Potrzebna poprawa</td><td>${pct.toFixed(1)}% w ${Math.round(wks)} tyg. (${per.toFixed(2)}%/tydz.)</td></tr>`:''}</table>
+        ${v.run&&pct>0?`<p class="note">${per<=.6?'✅ Realny cel – plan prowadzi tempa stopniowo do progu potrzebnego na cel.':per<=1?'🟡 Ambitny cel – wymaga szybkiej poprawy. Plan przyspiesza tempa ok. 0,6%/tydz.; resztę musi dać forma z testów.':'🔴 Bardzo ambitny cel na ten termin. Plan przyspiesza tempa maks. ok. 0,6%/tydz., żeby nie przetrenować – rozważ cel pośredni.'}</p>`:''}`})():''}
       ${sv?`<p class="note"><b>Co da najwięcej:</b> ${sv.map(([n,t])=>`${n} ≈ −${fmtT(t)}`).join(' · ')}</p>`:''}
     </div>`};
   const p14=pastItems(14),all=pastItems(0),rt=a=>a.length?Math.round(a.filter(z=>z.done).length/a.length*100):null;
@@ -1198,7 +1224,7 @@ window.addEventListener('resize',()=>{if($('#t-druk').classList.contains('on'))r
 let DL=null;
 (async()=>{try{if(window.claude&&window.claude.use)DL=await window.claude.use('downloads')}catch(e){DL=null}})();
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
-const APPV='9.12 a';
+const APPV='11.12 a';
 function inClaude(){try{return !!(window.claude&&window.claude.use)||window.top!==window}catch(e){return true}}
 async function saveFile(name,data,mime){
   if(DL){try{await DL.save({filename:name,data});return 'ok'}catch(err){return err&&err.code==='declined'?'declined':'err:'+(err&&err.code)}}
