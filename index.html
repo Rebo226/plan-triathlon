@@ -101,6 +101,7 @@ details.ses[open]{background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.08)}
 .stp.k-rest{border-left-color:#d9d5cd;background:#fbfbf9}
 .stp.k-rest .s1{color:#555}
 .stp.k-wu .kl,.stp.k-cd .kl{background:#e7e4de}
+.sech{font:700 15px "Barlow Condensed";text-transform:uppercase;letter-spacing:.04em;margin:10px 0 5px;padding-bottom:2px;border-bottom:2px solid var(--ink)}
 .rep{border:1.5px dashed #c9c5bd;border-radius:8px;padding:6px 6px 1px;margin:0 0 6px}
 .rep>.rh{font:700 14px "Barlow Condensed";text-transform:uppercase;margin:0 0 5px;color:var(--ink)}
 .sesb .acts2{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
@@ -354,8 +355,8 @@ body.pwa .only-print{display:none!important}
 <script>
 const DAYS=['Pn','Wt','Śr','Cz','Pt','Sb','Nd'];
 const DAYSF=['Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota','Niedziela'];
-const COL={swim:'#1c6dd0',bike:'#e0611a',run:'#2c9a4a',str:'#7a45d6',mob:'#0f8a8a',race:'#c81e4a',pre:'#c81e4a'};
-const DNAME={swim:'Pływanie',bike:'Rower',run:'Bieg',str:'Siła',mob:'Mobilność',race:'Zawody',pre:'Rozruch'};
+const COL={brick:'#b8431c',swim:'#1c6dd0',bike:'#e0611a',run:'#2c9a4a',str:'#7a45d6',mob:'#0f8a8a',race:'#c81e4a',pre:'#c81e4a'};
+const DNAME={brick:'Brick',swim:'Pływanie',bike:'Rower',run:'Bieg',str:'Siła',mob:'Mobilność',race:'Zawody',pre:'Rozruch'};
 const DIST={
   sprint:{n:'Sprint',runLong:60,runMid:45,runRace:1.02,swim:750,longPeak:90,midPeak:60,swimPeak:2000,raceBlk:8,raceRest:3,racePct:[95,102],raceHr:[97,102]},
   eighth:{n:'1/8 IM',runLong:60,runMid:45,runRace:1.03,swim:475,longPeak:95,midPeak:60,swimPeak:1900,raceBlk:8,raceRest:3,racePct:[93,100],raceHr:[96,101]},
@@ -379,7 +380,7 @@ function dm(d){return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth(
 const today=new Date();
 const nm=mondayOf(addDays(today,7));
 const DEF={name:'',start:iso(nm),races:[{name:'',date:iso(addDays(nm,16*7-1)),type:'oly',prio:'A'}],weeksManual:16,dist:'oly',lvl:'mid',rec:4,
-  cSwim:2,cBike:3,cStr:2,cMob:3,layout:'auto',dp:{swim:[],bike:[],str:[],mob:[]},ovr:{},modes:{run:{m:'ext',until:''},bike:{m:'app',until:''},swim:{m:'easy',until:''}},runDays:[1,3,6],longRun:6,longRide:5,rest:0,maxWd:75,maxWe:180,
+  cSwim:2,cBike:3,cStr:2,cMob:3,brick:'auto',layout:'auto',dp:{swim:[],bike:[],str:[],mob:[]},ovr:{},modes:{run:{m:'ext',until:''},bike:{m:'app',until:''},swim:{m:'easy',until:''}},runDays:[1,3,6],longRun:6,longRide:5,rest:0,maxWd:75,maxWe:180,
   mode:'power',ftp:200,lthr:160,weight:'',bikeType:'road',runRefDist:10,runRefTime:'',lthrRun:'',tests:[],log:{},t400:'8:00',t200:'3:45',pool:25,bands:true,bar:false,roller:false,notes:''};
 let S=Object.assign({},DEF);
 try{const s=localStorage.getItem('tri-plan-v1');if(s){const o=JSON.parse(s);S=Object.assign({},DEF,o);
@@ -474,8 +475,7 @@ function bike(type,dur,ph,wi){
         add(m(pre),'Z2 przed blokami',bz('z2'));
         add(`${k} ×`,'Bloki startowe','','rep',[ST(m(blk),'Tempo startowe, w pozycji startowej',bz('race')),ST('5 min','Przerwa Z2 (po ostatnim od razu dalej)',bz('z2'),'rest')]);
         if(rem>0)add(m(rem),'Reszta jazdy Z2. Jedz i pij jak na zawodach',bz('z2'));
-        add(m(5),'Schłodzenie',bz('rec'),'cd');tot=w+pre+k*blk+(k-1)*5+Math.max(0,rem)+5;
-        note='Brick: jeśli tego dnia masz też bieg – zrób go zaraz po rowerze (zmiana butów jak w strefie zmian).';}
+        add(m(5),'Schłodzenie',bz('rec'),'cd');tot=w+pre+k*blk+(k-1)*5+Math.max(0,rem)+5;}
       break}
     case 'FTPTEST':{name='Test FTP (20 min)';goal='Sprawdzenie formy. Nowe FTP = średnia moc z 20 min × 0,95.';
       const f=cv().ftp;add(m(10),'Rozgrzewka narastająco',bz('z2'),'wu');
@@ -676,13 +676,13 @@ function blockPhases(L,first,longTaper){
 }
 const HARD=['TEMPO','SST','THR','THR2','VO2','RACE','FF'];
 function zoneOf(s){const t=String(s[2]||'');const m=t.match(/^(Z[1-5]|X)/);return m?m[1]:(/maks/.test(t)?'Z5':'Z1')}
-function hiMin(x){if(!x||x.ext||x.skipped||!['bike','run','swim'].includes(x.disc))return 0;const pace=x.disc==='swim'?css():0;
+function hiMin(x){if(!x||x.ext||x.skipped||!['bike','run','swim','brick'].includes(x.disc))return 0;const pace=x.disc==='swim'?css():0;
   const walk=(st,mul)=>(st||[]).reduce((a,s)=>{if(s[3]==='rep')return a+walk(s[4],mul*(parseInt(s[0])||1));
     if(s[3]==='rest'||s[3]==='cd')return a;if(!['Z3','Z4','Z5'].includes(zoneOf(s)))return a;
     const t=String(s[0]);let mm,min=0;if(mm=t.match(/^(\d+) min$/))min=+mm[1];else if(mm=t.match(/^(\d+) s$/))min=+mm[1]/60;
     else if(mm=t.match(/^(?:(\d+) × )?(\d+) m$/))min=(+(mm[1]||1))*(+mm[2])/100*pace/60;return a+mul*min},0);
   return walk(x.steps,1)}
-function intens(items){const a=items.filter(x=>['bike','run','swim'].includes(x.disc)&&!x.ext&&!x.skipped),tot=a.reduce((s,x)=>s+(x.dur||0),0),hi=a.reduce((s,x)=>s+hiMin(x),0);return{tot,hi,p:tot?hi/tot:0}}
+function intens(items){const a=items.filter(x=>['bike','run','swim','brick'].includes(x.disc)&&!x.ext&&!x.skipped),tot=a.reduce((s,x)=>s+(x.dur||0),0),hi=a.reduce((s,x)=>s+hiMin(x),0);return{tot,hi,p:tot?hi/tot:0}}
 const EXTOK=x=>x.ext;
 const MODEN={run:{ext:'Garmin Coach / własny',app:'Plan aplikacji'},bike:{ext:'Własny / zewnętrzny',app:'Plan aplikacji'},swim:{ext:'Własny',easy:'Tylko rozpływanie',app:'Plan aplikacji'}};
 function modeAt(k,dt){const o=S.modes[k];if(!o||o.m==='app')return 'app';if(!o.until)return o.m;return iso(dt)<=o.until?o.m:'app'}
@@ -751,7 +751,22 @@ function runTypes(ph,rec,last,tg,wi){if(rec)return['LONG','STRIDES','EASY','EASY
   if(tg==='short')return{base:['LONG','THR','EASY','STRIDES','EASY'],build:['LONG',wi%2?'GOAL':'VO2','EASY','THR','STRIDES'],peak:['LONG','GOAL','EASY','VO2','STRIDES'],taper:last?['EASY','GOAL','STRIDES','EASY','EASY']:['LONG','GOAL','STRIDES','EASY','EASY']}[ph];
   if(tg==='long')return{base:['LONG','STRIDES','EASY','FF','EASY'],build:['LONG','THR','EASY','GOAL','STRIDES'],peak:['LONG','GOAL','EASY','THR','STRIDES'],taper:last?['EASY','GOAL','STRIDES','EASY','EASY']:['LONG','GOAL','STRIDES','EASY','EASY']}[ph];
   return{base:['LONG','STRIDES','EASY','FF','EASY'],build:['LONG','THR','EASY','VO2','STRIDES'],peak:['LONG','RACE','EASY','VO2','STRIDES'],taper:last?['EASY','RACE','STRIDES','EASY','EASY']:['LONG','RACE','STRIDES','EASY','EASY']}[ph]}
-function easyVer(x){if(x.ext)return {...x};if(x.disc==='run')return x.ext?{...x}:runW('EASY',Math.min(x.dur,40),'base',true);
+function makeBrick(b,ph,short,p,runEx){
+  const st=b.steps.slice(),li=st.length-1;
+  if(st[li]&&st[li][3]==='cd')st.splice(li,1,ST('5 min','Ostatnie minuty lżej, kadencja 95–100 – przygotuj nogi do biegu',bz('z2')));
+  const L=MD==='full'?1.4:MD==='half'?1.2:MD==='quarter'?1:.8;let rm,run;
+  if(ph==='base'){rm=10;run=[ST('10 min','Bieg z roweru – spokojnie, krótki krok, kadencja 85–90 kroków/min',rz('easy'))]}
+  else if(ph==='build'){rm=r5(clamp((15+10*p)*L,15,35));run=[ST('5 min','Pierwsze minuty „nogi z waty” – nie przyspieszaj, złap rytm',rz('easy')),ST(`${rm-10} min`,'Spokojnie, równo',rz('easy')),ST('5 min','Końcówka w tempie startowym',rz('race'))]}
+  else if(ph==='peak'){if(short){rm=20;run=[ST('5 min','Złap rytm',rz('easy')),ST('3 ×','Odcinki startowe','','rep',[ST('4 min','Tempo startowe – jak na zawodach',rz('race')),ST('1 min','Trucht',rz('rec'),'rest')])]}
+    else{rm=r5(25*L);const f=r5(rm*.6);run=[ST(`${rm-f} min`,'Pierwsza część spokojnie – złap rytm',rz('easy')),ST(`${f} min`,'Tempo startowe – równo',rz('race'))]}}
+  else{rm=10;run=[ST('5 min','Spokojnie',rz('easy')),ST('3 ×','Przebudzenie','','rep',[ST('30 s','Tempo startowe',rz('race')),ST('60 s','Trucht',rz('rec'),'rest')])]}
+  run.push(ST('3 min','Marsz / trucht na schłodzenie',rz('rec'),'cd'));
+  return {disc:'brick',code:'BRICK',name:`${b.name} + bieg ${rm} min`,dur:b.dur+rm+5,bikeDur:b.dur,runDur:rm+3,
+    steps:[ST('','🚴 ROWER','','sec'),...st,ST('1–2 min','Zmiana T2: zejdź z roweru, buty biegowe, bez siadania – jak na zawodach','','tr'),ST('','🏃 BIEG Z ROWERU','','sec'),...run],
+    goal:'Trening łączony (brick): rower i od razu bieg. Uczy nogi przejścia z pedałowania do biegu – tak jak po strefie zmian T2 na zawodach.',
+    note:(runEx?'Tego dnia masz też bieg z Garmin Coach – zrób go zaraz po rowerze zamiast części biegowej. ':'')+'Przygotuj buty biegowe (najlepiej ze sznurówkami elastycznymi) i bidon obok trenażera, żeby zmiana trwała jak najkrócej.'};
+}
+function easyVer(x){if(x.ext)return {...x};if(x.disc==='brick')return bike('END',Math.min(x.bikeDur,60),'base',{rec:true});if(x.disc==='run')return x.ext?{...x}:runW('EASY',Math.min(x.dur,40),'base',true);
   if(x.disc==='bike')return bike('END',Math.min(x.dur,60),'base',{rec:true});
   if(x.disc==='swim')return swim('TECH',Math.min(x.dist,2000));if(x.disc==='str')return strength(x.code,'base',true,true);return {...x}}
 function buildPlan(){
@@ -789,6 +804,13 @@ function buildPlan(){
       w.days[d].push(sm2==='easy'?swim('EASY',Math.round(D2*.85/50)*50):swim(tw&&k===0?'CSSTEST':(st[k]||'TECH'),D2))});
     sch.str.forEach((d,k)=>{if(w.tlast&&k>0)return;w.days[d].push(strength(['A','B','C'][k%3],w.ph,w.rec,w.tlast))});
     const mo=mobOrder(sch.mob.length);sch.mob.forEach((d,k)=>w.days[d].push(mob(mo[k])));
+    // brick: rower + bieg z roweru (baza co 2 tyg., budowanie i szczyt co tydzień, taper krótko)
+    const brickW=S.brick!=='off'&&!w.rec&&!w.post&&!(w.ph==='taper'&&w.tlast)&&(w.ph!=='base'||w.i%2===1);
+    if(brickW&&sch.bike.length){const short=['sprint','eighth','oly'].includes(MD),slot=(w.ph==='peak'||w.ph==='taper')&&short&&sch.bike.length>1?1:0,bd=sch.bike[slot];
+      const bi=w.days[bd].findIndex(x=>x.disc==='bike'&&!x.ext),ri=w.days[bd].findIndex(x=>x.disc==='run'&&!x.ext);
+      if(bi>=0&&!(ri>=0&&w.days[bd][ri].code==='LONG')&&!['FTPTEST','OPEN','CAD'].includes(w.days[bd][bi].code)){
+        const runEx=w.days[bd].some(x=>x.disc==='run'&&x.ext);w.days[bd][bi]=makeBrick(w.days[bd][bi],w.ph,short,w.p,runEx);w.brick=true;
+        if(ri>=0)w.days[bd].splice(ri,1)}}
     // metoda 80/20: najwyżej ok. 20% czasu w Z3–Z5 – nadmiar mocnych sesji zamieniam na spokojne
     const ORD=[['swim','SPEED'],['bike','VO2'],['run','VO2'],['swim','RACE'],['bike','FF'],['run','FF'],['bike','THR2'],['run','THR'],['bike','THR'],['swim','CSS']];
     for(let g=0;g<8&&intens(w.days.flat()).p>.2;g++){let done=false;
@@ -801,6 +823,7 @@ function buildPlan(){
   const N=W*7,get=i=>i>=0&&i<N?wk[Math.floor(i/7)].days[i%7]:null,set=(i,a)=>{if(i>=0&&i<N)wk[Math.floor(i/7)].days[i%7]=a};
   const soften=i=>{const a=get(i);if(!a)return;set(i,a.filter(x=>x.disc!=='str').map(x=>{
     if(x.ext)return x;
+    if(x.disc==='brick')return bike('END',Math.min(x.bikeDur,60),'base',{rec:true});
     if(x.disc==='run'&&['THR','VO2','RACE','TEMPO'].includes(x.code)||x.disc==='run'&&x.code==='LONG'&&x.dur>60)return runW('EASY',Math.min(x.dur,40),'base',true);
     if(x.disc==='bike'&&(HARD.includes(x.code)||x.code==='LONG'&&x.dur>90))return bike('END',Math.min(x.dur,60),'base',{rec:true});
     if(x.disc==='swim'&&['CSS','SPEED','RACE'].includes(x.code))return swim('TECH',Math.min(x.dist,2000));return x}))};
@@ -834,7 +857,7 @@ function buildPlan(){
   moved.forEach(([x,to])=>{const i=Math.round((new Date(to+'T12:00')-base0)/864e5);const a=get(i);if(a)a.push(x)});
   wk.forEach(w=>{
     const ord={race:0,pre:0,run:1,swim:2,bike:3,str:4,mob:5};w.days.forEach(a=>a.sort((x,y)=>ord[x.disc]-ord[y.disc]));
-    const all=w.days.flat().filter(x=>!x.skipped);w.int=intens(all);w.run=all.filter(x=>x.disc==='run').reduce((s,x)=>s+(x.dur||0),0);w.bike=all.filter(x=>x.disc==='bike').reduce((s,x)=>s+x.dur,0);
+    const all=w.days.flat().filter(x=>!x.skipped);w.int=intens(all);w.run=all.reduce((s,x)=>s+(x.disc==='run'?(x.dur||0):x.disc==='brick'?x.runDur:0),0);w.bike=all.reduce((s,x)=>s+(x.disc==='bike'?x.dur:x.disc==='brick'?x.bikeDur:0),0);
     w.swim=all.filter(x=>x.disc==='swim').reduce((s,x)=>s+x.dist,0);
     w.other=all.filter(x=>x.disc==='str'||x.disc==='mob').reduce((s,x)=>s+x.dur,0);
   });
@@ -855,6 +878,8 @@ function renderCounts(){
     ${MAN.map(([k,n])=>`<div class="dl"><span class="dot" style="background:${COL[k]}"></span>${n} <small>${S.dp[k].length}×</small></div>${DAYS.map((_,d)=>{const on=S.dp[k].includes(d);
       return `<button class="dc${on?' on':''}" data-dk="${k}" data-dd="${d}" style="--c:${COL[k]}">${on?(k==='bike'&&d===S.longRide?'D':'●'):''}</button>`}).join('')}`).join('')}</div>
     <p class="note">Stuknij kratkę, żeby dodać lub usunąć trening. „D” = długi bieg / długa jazda. Plan sam rozdzieli, który dzień jest mocny, a który lekki (mocne rowery z dala od długich dni).</p>`;
+  x+=`<div class="cnt"><b><span class="dot" style="background:${COL.brick}"></span>Brick</b><div><div class="seg"><button data-brick="auto" class="${S.brick!=='off'?'on':''}">Tak</button><button data-brick="off" class="${S.brick==='off'?'on':''}">Nie</button></div>
+    <div class="note" style="margin-top:4px">Rower + od razu bieg: w bazie co 2 tygodnie, w budowaniu i szczycie co tydzień.</div></div></div>`;
   $('#counts').innerHTML=x;
 }
 function renderModes(){
@@ -902,6 +927,7 @@ function validate(){
 function $(s){return document.querySelector(s)}
 document.addEventListener('click',e=>{
   const mk=e.target.closest('[data-mk]');if(mk){S.modes[mk.dataset.mk].m=mk.dataset.mv;save();renderModes();return}
+  const bk=e.target.closest('[data-brick]');if(bk){S.brick=bk.dataset.brick;save();renderCounts();if(PLAN)regen();return}
   const ly=e.target.closest('[data-lay]');if(ly){if(ly.dataset.lay==='manual'&&S.layout!=='manual'){const s=schedule(true);S.dp={swim:s.swim.slice(),bike:s.bike.slice(),str:s.str.slice(),mob:s.mob.slice()}}
     S.layout=ly.dataset.lay;save();renderInputs();return}
   const dc=e.target.closest('button[data-dk]');if(dc){const k=dc.dataset.dk,d=+dc.dataset.dd,a=S.dp[k];S.dp[k]=a.includes(d)?a.filter(x=>x!==d):[...a,d].sort();save();renderCounts();validate();return}
@@ -937,13 +963,15 @@ function generate(go){PLAN=buildPlan();renderPlan();renderLib();renderProg();if(
 function phaseBar(){return `<div class="phasebar">${PLAN.wk.map(w=>`<div class="ph-${w.ph}${w.rec?' ph-rec':''}${w.races?' hasrace':''}" title="${PHN[w.ph]}">${w.races?w.races.map(r=>r.prio).join(''):w.i+1}</div>`).join('')}</div>
   ${PLAN.rs.length?`<div class="rmk">${PLAN.rs.map(r=>`<span><b>${r.prio}</b> · ${esc(r.name||RT[r.type].n)} · ${dm(r.d)} (tydz. ${r.wi+1})</span>`).join('')}</div>`:''}
   <div class="legend">${Object.entries(PHN).map(([k,v])=>`<span><i class="dot ph-${k}"></i>${v}</span>`).join('')}<span><i class="dot ph-base ph-rec"></i>tydzień lżejszy</span><span><i class="dot" style="background:#c81e4a"></i>start (A/B/C)</span></div>`}
-const KN={wu:'Rozgrzewka',main:'Główna',rest:'Przerwa',cd:'Schłodzenie'};
+const KN={wu:'Rozgrzewka',main:'Główna',rest:'Przerwa',cd:'Schłodzenie',tr:'Zmiana'};
 function stepsHTML(st,disc){return (st||[]).map(s=>{const k=s[3]||'main';
+  if(k==='sec')return `<div class="sech">${esc(s[1])}</div>`;
+  const dc2=disc==='brick'?(String(s[2]).includes('/km')?COL.run:COL.bike):COL[disc];
   if(k==='rep')return `<div class="rep"><div class="rh">🔁 Powtórz ${esc(s[0])}${s[1]?' – '+esc(s[1]):''}</div>${stepsHTML(s[4],disc)}</div>`;
-  return `<div class="stp k-${k}" style="--dc:${COL[disc]||'#16181d'}"><div class="s1">${KN[k]?`<span class="kl">${KN[k]}</span>`:''}<b>${esc(s[0])}</b>${esc(s[1])}</div>${s[2]?`<div class="s2">${esc(s[2])}</div>`:''}</div>`}).join('')}
+  return `<div class="stp k-${k==='tr'?'rest':k}" style="--dc:${dc2||'#16181d'}"><div class="s1">${KN[k]?`<span class="kl">${KN[k]}</span>`:''}<b>${esc(s[0])}</b>${esc(s[1])}</div>${s[2]?`<div class="s2">${esc(s[2])}</div>`:''}</div>`}).join('')}
 function sumHTML(x){const p=[];if(x.dur)p.push('⏱ '+hm(x.dur));if(x.dist)p.push('📏 '+x.dist+' m');
   const mainMin=(st,mul=1)=>(st||[]).reduce((a,s)=>{if(s[3]==='rep'){const n=parseInt(s[0])||1;return a+mainMin(s[4],mul*n)}if((s[3]||'main')==='main'){const mm=String(s[0]).match(/^(\d+) min$/);if(mm)return a+mul*+mm[1]}return a},0);
-  if(x.disc==='bike'||x.disc==='run'){const mm=mainMin(x.steps);if(mm&&mm<x.dur)p.push('🎯 część główna '+hm(mm))}
+  if(x.disc==='bike'||x.disc==='run'||x.disc==='brick'){const mm=mainMin(x.steps);if(mm&&mm<x.dur)p.push('🎯 część główna '+hm(mm))}
   return p.length?`<div class="sum">${p.map(t=>`<span>${t}</span>`).join('')}</div>`:''}
 function sesBody(x,wi,d,k){return `<div class="sesb">${x.goal?`<p class="goal">${esc(x.goal)}</p>`:''}${sumHTML(x)}${stepsHTML(x.steps,x.disc)}${x.note?`<p class="note">💡 ${esc(x.note)}</p>`:''}
   ${x.key?`<div class="acts2">${addDays(PLAN.wk[wi].date,d)<=new Date()?(S.log[x.key]&&S.log[x.key].done?'':`<button class="pri" data-act="done" data-key="${x.key}">✓ Zrobione</button>`):''}<button data-open data-w="${wi}" data-d="${d}" data-k="${k}">Ocena / pomiń / przenieś…</button></div>`:''}</div>`}
@@ -970,7 +998,7 @@ function renderPlan(){
   const now=mondayOf(today);
   let open=OPENW!=null?OPENW:P.wk.findIndex(w=>w.date>=now);if(open<0)open=0;
   $('#weeks').innerHTML=P.wk.map(w=>`<details class="week"${w.i===open?' open':''}><summary>
-    <div class="wk-n">${w.i+1}</div><div class="wk-t"><b>${w.post?'Regeneracja':PHN[w.ph]}${w.post?' po starcie':w.rec?' · lżejszy':''}${w.races?' · 🏁 '+w.races.map(r=>esc(r.name||RT[r.type].n)).join(', '):''}</b><div>${dm(w.date)}–${dm(addDays(w.date,6))}${w.run?` · bieg ${hm(w.run)}`:''} · rower ${hm(w.bike)} · pływanie ${(w.swim/1000).toFixed(1)} km${(()=>{const c=weekDone(w);return c.p?` · zrobione ${c.d}/${c.p}`:''})()}${w.test?' · 🧪 testy':''}${w.int&&w.int.tot?` · 80/20: ${Math.round(100-w.int.p*100)}/${Math.round(w.int.p*100)}${w.int.p>.22?' ⚠️':''}`:''}</div></div>
+    <div class="wk-n">${w.i+1}</div><div class="wk-t"><b>${w.post?'Regeneracja':PHN[w.ph]}${w.post?' po starcie':w.rec?' · lżejszy':''}${w.races?' · 🏁 '+w.races.map(r=>esc(r.name||RT[r.type].n)).join(', '):''}</b><div>${dm(w.date)}–${dm(addDays(w.date,6))}${w.run?` · bieg ${hm(w.run)}`:''} · rower ${hm(w.bike)} · pływanie ${(w.swim/1000).toFixed(1)} km${(()=>{const c=weekDone(w);return c.p?` · zrobione ${c.d}/${c.p}`:''})()}${w.test?' · 🧪 testy':''}${w.brick?' · 🧱 brick':''}${w.int&&w.int.tot?` · 80/20: ${Math.round(100-w.int.p*100)}/${Math.round(w.int.p*100)}${w.int.p>.22?' ⚠️':''}`:''}</div></div>
     <span class="pill ph-${w.ph}">${PHN[w.ph]}</span></summary>
     <div class="days">${w.days.map((arr,d)=>`<div class="day${arr.length?'':' empty'}"><h4><button data-dayw="${w.i}" data-dayd="${d}">${DAYS[d]} ${dm(addDays(w.date,d))}</button></h4><div>${
       arr.length?arr.map((x,k)=>
@@ -1074,7 +1102,7 @@ function coachNotes(){
     const by={};p14.forEach(z=>{const k=z.x.disc;(by[k]=by[k]||[]).push(z)});
     Object.entries(by).forEach(([k,a])=>{const r=rate(a);if(a.length>=2&&r<.6)add('⚠️',`${DNAME[k]} wypada najczęściej (${a.filter(z=>z.done).length}/${a.length}). Może inny dzień tygodnia będzie łatwiejszy?`)});
   }
-  const key=p21.filter(z=>(z.x.disc==='bike'&&(HARD.includes(z.x.code)||z.x.code==='LONG'))||(z.x.disc==='swim'&&['CSS','SPEED','RACE'].includes(z.x.code)));
+  const key=p21.filter(z=>z.x.disc==='brick'||(z.x.disc==='bike'&&(HARD.includes(z.x.code)||z.x.code==='LONG'))||(z.x.disc==='swim'&&['CSS','SPEED','RACE'].includes(z.x.code)));
   const km=key.filter(z=>!z.done).length;if(logged&&km>=2)add('⚠️',`Z 3 ostatnich tygodni wypadło ${km} kluczowych treningów (interwały, długa jazda, CSS). One dają największy postęp – jeśli musisz coś odpuścić, odpuść lekką sesję.`);
   const easyC=['END','CAD','TECH','OPEN'];const fe=p14.filter(z=>z.feel);
   const eh=fe.filter(z=>easyC.includes(z.x.code)||z.x.disc==='mob'),hh=fe.filter(z=>HARD.includes(z.x.code)||['CSS','SPEED'].includes(z.x.code));
@@ -1141,7 +1169,7 @@ function renderProg(){
       ${sv?`<p class="note"><b>Co da najwięcej:</b> ${sv.map(([n,t])=>`${n} ≈ −${fmtT(t)}`).join(' · ')}</p>`:''}
     </div>`};
   const p14=pastItems(14),all=pastItems(0),rt=a=>a.length?Math.round(a.filter(z=>z.done).length/a.length*100):null;
-  const discs=['run','swim','bike','str','mob'];
+  const discs=['brick','run','swim','bike','str','mob'];
   const wks=PLAN.wk.filter(w=>w.date<=now).slice(-8);
   const tests=(S.tests||[]).map((t,i)=>`<tr><td>${t.date.split('-').reverse().join('.')}</td><td>${[+t.ftp?'FTP '+t.ftp+' W':'',+t.lthr?'LTHR '+t.lthr:'',t.t400&&t.t200?'400 m '+t.t400+' / 200 m '+t.t200+' → CSS '+fmt(cssOf(t)):'',+t.weight?t.weight+' kg':'',t.runTime?'bieg '+(+t.runDist)+' km '+t.runTime:''].filter(Boolean).join(' · ')}</td><td><button class="btn alt" style="padding:2px 8px;font-size:13px" data-act="deltest" data-i="${i}">×</button></td></tr>`).join('');
   $('#progOut').innerHTML=`
@@ -1193,6 +1221,13 @@ function renderLib(){
     <p class="note">💡 Gdy 12 kg za lekko: wolniejsze tempo, pauza 2 s w najtrudniejszym miejscu, +2–3 powtórzenia, wersja jednonóż.</p></div>
     <div class="card lib"><h2><i style="background:var(--mob)"></i>Mobilność i rozciąganie</h2>
     ${Object.entries(MOB).map(([k,m])=>`<h3>${k} · ${m.name} (${m.dur} min)</h3><div class="note">${m.goal}</div><ul>${m.steps.map(e=>`<li><b>${e[1]}</b> – ${e[0]}</li>`).join('')}</ul>`).join('')}</div>
+    <div class="card lib"><h2><i style="background:var(--brick,#b8431c)"></i>Brick – rower + bieg</h2>
+    <p style="margin-top:0">Brick to bieg zaraz po rowerze. Pierwsze minuty biegu po jeździe są „na drewnianych nogach” – brick uczy organizm tego przejścia i ćwiczy strefę zmian T2.</p>
+    <ul><li><b>Baza</b> – co 2 tygodnie: 10 min spokojnego biegu po długiej jeździe.</li>
+    <li><b>Budowanie</b> – co tydzień: 15–35 min biegu, końcówka w tempie startowym.</li>
+    <li><b>Szczyt</b> – co tydzień: na krótkich dystansach rower w tempie startowym + 3 × 4 min biegu w tempie startowym; na 1/4–IM dłuższy bieg z drugą częścią w tempie startowym.</li>
+    <li><b>Taper</b> – krótki bieg z przebudzeniami; w tygodniu startu bez bricka.</li>
+    <li>Wskazówki: buty i bidon gotowe obok trenażera, gumki zamiast sznurówek, pierwsze 3–5 min bez przyspieszania – trzymaj krótki, szybki krok.</li></ul></div>
     <div class="card lib"><h2><i style="background:var(--bike)"></i>Rodzaje treningów rowerowych</h2><ul>${bikeT.map(([c,n])=>`<li><b>${n}</b> – ${bike(c,60,'build',{rec:false}).goal}</li>`).join('')}</ul>
     <p class="note">Każdy z nich zbudujesz raz w Garmin Connect / aplikacji trenażera i tylko zmieniasz czas lub liczbę powtórzeń z tygodnia na tydzień.</p></div>
     <div class="card lib"><h2><i style="background:var(--swim)"></i>Rodzaje treningów pływackich</h2><ul>${swimT.map(([c,n])=>`<li><b>${n}</b> – ${swim(c,2000).goal}</li>`).join('')}</ul>
@@ -1209,7 +1244,7 @@ function sesPrint(x){
   return `<div class="ps" style="border-color:${COL[x.disc]}"><div class="hd"><span style="color:${COL[x.disc]}">${esc(head)}</span><span class="bx"></span></div>
     ${x.disc==='mob'?`<div>${x.steps.map(s=>`${esc(s[1].replace(/\s*\(.*?\)/,''))} <b>${esc(s[0])}</b>`).join(' · ')}</div>`:
       x.disc==='str'?`<div>${flatEx(x.steps).map(s=>`${esc(s[1])} <b>${esc(s[0])}</b>`).join(' · ')}</div><div><i style="color:#555">rozgrzewka 5 min · ${esc((x.steps.find(s=>s[2]&&/tempo|pauz|kontrola|lekko/.test(s[2]))||['','',''])[2])}</i></div>`:
-      (x.steps||[]).map(s=>s[3]==='rep'?`<div class="ln"><b>${esc(s[0])}</b><span>${esc(repTxt(s[4]))}</span></div>`:`<div class="ln"><b>${esc(s[0])}</b><span>${esc(s[1])}${s[2]?` <i>· ${esc(s[2])}</i>`:''}</span></div>`).join('')+(x.note?`<div class="ln"><i>→ ${esc(x.note)}</i></div>`:'')}</div>`;
+      (x.steps||[]).map(s=>s[3]==='sec'?`<div class="ln"><b style="min-width:0">${esc(s[1])}</b></div>`:s[3]==='rep'?`<div class="ln"><b>${esc(s[0])}</b><span>${esc(repTxt(s[4]))}</span></div>`:`<div class="ln"><b>${esc(s[0])}</b><span>${esc(s[1])}${s[2]?` <i>· ${esc(s[2])}</i>`:''}</span></div>`).join('')+(x.note?`<div class="ln"><i>→ ${esc(x.note)}</i></div>`:'')}</div>`;
 }
 function pagesHTML(){
   const P=PLAN,D=DIST[MD],z=zonesHTML(),sp2=P.W>16,o=sp2?1:0,N=P.W+3+o,who=esc(S.name||'');
@@ -1284,7 +1319,7 @@ window.addEventListener('resize',()=>{if($('#t-druk').classList.contains('on'))r
 let DL=null;
 (async()=>{try{if(window.claude&&window.claude.use)DL=await window.claude.use('downloads')}catch(e){DL=null}})();
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
-const APPV='11.12 b';
+const APPV='20.12 a';
 function inClaude(){try{return !!(window.claude&&window.claude.use)||window.top!==window}catch(e){return true}}
 async function saveFile(name,data,mime){
   if(DL){try{await DL.save({filename:name,data});return 'ok'}catch(err){return err&&err.code==='declined'?'declined':'err:'+(err&&err.code)}}
